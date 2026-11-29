@@ -11,8 +11,16 @@ local function anchor_addr()
   return tonumber(H.lines()[1]:match("= 0x(%x+)"), 16)
 end
 
-H.test("hex layout names variables and what pointers point to", function()
+H.test("defaults to the symbols layout", function()
   H.show("&cat")
+  H.expect("symbols, 8 B/word")
+  H.settle()
+  H.eq(vim.api.nvim_buf_line_count(H.buf()), vim.fn.winheight(H.win()), "the buffer fills the window exactly")
+  H.keys("t")
+  H.expect("x1, 16 B/row")
+end)
+
+H.test("hex layout names variables and what pointers point to", function()
   H.expect("│ codelldb")
   H.expect("◂ cat")
   H.expect("◂ dog")
@@ -33,11 +41,11 @@ H.test("symbols layout labels fields and pointer targets", function()
   H.expect("symbols, 8 B/word")
   H.expect("anim.pointer  → &cat")
   H.expect("anim.vtable  → &" .. VTABLE)
-  H.show("$rsp")
+  H.show("&cat")
   H.expect("cat.name.data_ptr")
   H.expect("cat.lives")
   H.expect("nums[4]")
-  H.expect("fptr  → fixture::speak")
+  H.show("$rsp") -- registers resolve too
 end)
 
 H.test("follow pointer and jump history", function()
@@ -159,6 +167,18 @@ H.test("scrolling past the loaded rows", function()
   H.check(H.wait_line(("^0x%016x"):format(base + rows * 16), { pattern = true }), "j on the last row loads the next row", H.dump)
 end)
 
+H.test("the legend stays visible when the buffer is scrolled", function()
+  H.settle()
+  local base, win = tonumber(H.row(0):match("^0x(%x+)"), 16), H.win()
+  -- Mouse wheel / zt / <C-e> scroll the buffer (the cursor moves along); the WinScrolled handler turns
+  -- that into memory scrolling
+  vim.api.nvim_win_call(win, function() vim.fn.winrestview({ topline = 3, lnum = 5 }) end)
+  vim.api.nvim_exec_autocmds("WinScrolled", {})
+  H.eq(vim.fn.line("w0", win), 1, "legend line back at the top")
+  H.settle() -- the memory scroll re-renders asynchronously
+  H.check(H.row(0):find(("^0x%016x"):format(base + 2 * 16)), "memory scrolled by the same 2 rows", H.dump)
+end)
+
 H.test("help is a centered modal popup", function()
   local mem_win = H.win()
   H.keys("g?")
@@ -178,17 +198,23 @@ H.test("help is a centered modal popup", function()
   H.eq(#H.floats(), 0, "closed when focus leaves")
 end)
 
-H.test("bytes changed since the last stop are highlighted", function()
+--- Whether the first memory row has any red (changed) cell, once the view settled
+local function first_row_red()
+  H.settle()
+  return vim.iter(H.highlights()):any(function(h) return h.group == "DapMemChanged" and h.row == 1 end)
+end
+
+H.test("bytes are red only if they changed since the previous stop", function()
   H.show("&fixture::COUNTER")
   H.expect("ef be ad de")
-  dap.step_into()
+  H.step(dap.step_into)
   H.wait_frame("speak")
-  dap.step_over()
-  vim.wait(500)
-  H.wait_stopped()
+  H.check(not first_row_red(), "unchanged across the step: white", H.dump)
+  H.step(dap.step_over) -- COUNTER += 1
   H.expect("f0 be ad de")
-  H.check(vim.iter(H.highlights()):any(function(h) return h.group == "DapMemChanged" and h.row == 1 end),
-    "changed byte highlighted", function() return vim.inspect(H.highlights()) end)
+  H.check(first_row_red(), "changed by the step: red", function() return vim.inspect(H.highlights()) end)
+  H.step(dap.step_over)
+  H.check(not first_row_red(), "unchanged by the next step: back to white", H.dump)
 end)
 
 H.test("frame switching", function()
@@ -199,6 +225,26 @@ H.test("frame switching", function()
   H.expect("→ &cat  → &" .. VTABLE) -- `cat` is visible from main
   dap.down()
   H.wait_frame("speak")
+end)
+
+H.test("a change made while the view was hidden doesn't stay red", function()
+  H.show("&fixture::COUNTER")
+  H.expect("f0 be ad de")
+  require("dap-view").show_view("scopes")
+  H.step(dap.step_out)
+  local fptr_line = H.find("fptr(&dog)")
+  for _ = 1, 5 do -- over `speak(&dog)` (COUNTER += 1 while hidden) to the `fptr(&dog)` line
+    if dap.session().current_frame.line == fptr_line then
+      break
+    end
+    H.step(dap.step_over)
+  end
+  H.eq(dap.session().current_frame.line, fptr_line, "reached fptr(&dog)")
+  H.step(dap.step_into) -- into speak again; COUNTER doesn't change at this stop
+  H.wait_frame("speak")
+  require("dap-view").show_view("memory")
+  H.expect("f1 be ad de")
+  H.check(not first_row_red(), "not changed since the previous stop: white", H.dump)
 end)
 
 H.test("session end and restart re-evaluate the anchor", function()

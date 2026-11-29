@@ -8,6 +8,9 @@ local CELL0 = 20
 
 H.test(adapter .. ": variables and pointer symbols", function()
   H.show("&cat")
+  H.expect("symbols, 8 B/word") -- default layout
+  H.keys("t")
+  H.expect("x1, 16 B/row")
   H.expect("│ " .. adapter)
   H.expect("◂ cat")
   H.expect("◂ fptr  → fixture::speak")

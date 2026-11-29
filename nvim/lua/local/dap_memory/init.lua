@@ -8,6 +8,8 @@
                  that pointer-sized words point to are shown at the end of the line.
       * symbols: one pointer-sized word per line (like WinDbg's `dps`), labeled with the variable/field
                  stored there and the symbol its value points to.
+  - The buffer is a viewport: it holds exactly the rows that fit in the window, and any scrolling scrolls
+    memory instead, so the legend on line 1 stays visible.
   - Bytes that changed since the previous stop are highlighted.
   - The view is anchored to an expression that is re-evaluated on every stop (toggle with `=`).
 
@@ -29,7 +31,7 @@ local ns_cursor = api.nvim_create_namespace("dap_memory_cursor")
 local HEADER_LINES = 1 -- buffer lines above the first memory row
 
 M.config = {
-  rows = 64,               -- rows loaded into the buffer; scrolling past either end loads more
+  layout = "symbols",      -- initial layout: "symbols" (one pointer-sized word per row) or "hex"
   cols = 16,               -- default bytes per row in the hex layout
   col_choices = { 8, 16, 32 },
   pointer_size = 8,
@@ -45,13 +47,17 @@ local S = {
   expr = nil, ---@type string? expression the view is anchored to
   expr_addr = nil, ---@type number? last value of `expr`
   reeval = true,
-  mode = "hex", ---@type "hex"|"symbols"
+  mode = "symbols", ---@type "hex"|"symbols"
   fmt = "x1",
   cols = nil, ---@type integer?
   hex_symbols = true,
   bytes = {}, ---@type table<integer, integer|false> offset from `base` -> byte (false: unreadable)
   count = 0,
-  prev = {}, ---@type table<number, integer> address -> byte as displayed at the previous stop
+  -- Change highlighting: bytes read during the current/previous stop (rotated on every stop). A byte is
+  -- red iff it was read at both stops with different values.
+  cur = {}, ---@type table<number, integer> address -> byte
+  prev = {}, ---@type table<number, integer> address -> byte
+  stop_id = 0, -- bumped on every stop
   vars = {}, ---@type dapmem.Var[]
   vars_valid = false,
   syms = {}, ---@type table<string, dapmem.Symbol> address key -> symbol (per session)
@@ -61,7 +67,6 @@ local S = {
   status = nil, ---@type string? message shown instead of memory
   running = false,
   pending = false, -- a stop happened while the view was hidden
-  new_stop = false,
   gen = 0, -- bumped on every refresh so stale async results are dropped
   hist = {}, ---@type {base: number, expr: string?, expr_addr: number?}[]
   hist_idx = 0,
@@ -102,6 +107,7 @@ local function value_bytes(off, size)
   return le
 end
 
+--- Whether any byte at `off` differs from its value at the previous stop (unknown counts as unchanged)
 local function changed(off, size)
   for i = 0, size - 1 do
     local p, b = S.prev[S.base + off + i], S.bytes[off + i]
@@ -118,6 +124,12 @@ end
 
 local function is_visible()
   return win_of_buf() ~= -1
+end
+
+--- Memory rows that fit in the window (`winheight()` excludes dap-view's winbar)
+local function visible_rows()
+  local win = win_of_buf()
+  return math.max(1, (win ~= -1 and vim.fn.winheight(win) or 16) - HEADER_LINES)
 end
 
 --- Innermost (or outermost) variable containing `addr`
@@ -391,11 +403,11 @@ local function symbolize_cached(s, addrs)
 end
 
 --- Re-read memory and redraw. Must run inside a coroutine.
----@param opts {reeval: boolean?, snapshot: boolean?, vars: boolean?}?
+---@param opts {reeval: boolean?, vars: boolean?}?
 local function do_refresh(opts)
   opts = opts or {}
   S.gen = S.gen + 1
-  local gen, s = S.gen, session()
+  local gen, stop, s = S.gen, S.stop_id, session()
   S.running = s ~= nil and not s.stopped_thread_id
   if not s or S.running then
     -- Memory can't be read while the target runs, so keep showing the last contents
@@ -403,14 +415,6 @@ local function do_refresh(opts)
     return render()
   end
 
-  if opts.snapshot and S.base then
-    S.prev = {}
-    for off, b in pairs(S.bytes) do
-      if b then
-        S.prev[S.base + off] = b
-      end
-    end
-  end
   if opts.reeval and S.reeval and S.expr and not backends.parse_number(S.expr) then
     local cands = resolve(s, S.expr, "value")
     if gen ~= S.gen then
@@ -434,10 +438,15 @@ local function do_refresh(opts)
     return render()
   end
 
-  local count = M.config.rows * row_bytes()
+  local count = visible_rows() * row_bytes()
   local bytes = backends.read_memory(s, S.base, count)
-  if gen ~= S.gen then
-    return
+  if gen ~= S.gen or stop ~= S.stop_id then
+    return -- superseded (or the program stopped again mid-read; that stop refreshes the view)
+  end
+  for off, b in pairs(bytes) do
+    if b then
+      S.cur[S.base + off] = b
+    end
   end
   local range = S.base .. ":" .. count
   S.bytes, S.count, S.status = bytes, count, nil
@@ -463,7 +472,7 @@ local function do_refresh(opts)
   end
 end
 
----@param opts {reeval: boolean?, snapshot: boolean?, vars: boolean?}?
+---@param opts {reeval: boolean?, vars: boolean?}?
 function M.refresh(opts)
   if not S.bufnr or not api.nvim_buf_is_valid(S.bufnr) then
     return
@@ -541,6 +550,17 @@ local function move(dir)
     shift(target < first and target - first or target - last)
   end
   api.nvim_win_set_cursor(0, { math.min(math.max(target, first), last), pos[2] })
+end
+
+--- Undo buffer scrolling (mouse wheel, `zt`, `<C-e>`...) and scroll memory by the same amount instead, so
+--- the legend on line 1 stays in view
+local function pin_legend()
+  local win = win_of_buf()
+  local top = win ~= -1 and vim.fn.line("w0", win) or 1
+  if top > 1 then
+    api.nvim_win_call(win, function() vim.fn.winrestview({ topline = 1 }) end)
+    shift(top - 1)
+  end
 end
 
 local function page(frac)
@@ -939,6 +959,15 @@ function M.create_buffer()
     end,
   })
   api.nvim_create_autocmd("CursorMoved", { group = group, buffer = buf, callback = M.update_cursor_info })
+  api.nvim_create_autocmd("WinScrolled", { group = group, callback = pin_legend })
+  api.nvim_create_autocmd("WinResized", { -- re-fit the viewport
+    group = group,
+    callback = function()
+      if vim.tbl_contains(vim.v.event.windows or {}, win_of_buf()) then
+        M.refresh()
+      end
+    end,
+  })
   render()
   return buf
 end
@@ -962,7 +991,7 @@ local did_setup = false
 ---@param opts table? overrides for M.config
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
-  S.hex_symbols = M.config.hex_symbols
+  S.hex_symbols, S.mode = M.config.hex_symbols, M.config.layout
   if did_setup then
     return
   end
@@ -976,17 +1005,16 @@ function M.setup(opts)
 
   local dap, ID = require("dap"), "dap_memory"
   dap.listeners.before.event_stopped[ID] = function()
-    S.new_stop, S.running = true, false
+    S.stop_id, S.prev, S.cur, S.running = S.stop_id + 1, S.cur, {}, false
   end
   -- `scopes` follows every stop and every frame switch
   dap.listeners.after.scopes[ID] = function(_, _, _, req)
     if req and backends.own_requests[req] then
       return
     end
-    local snapshot = S.new_stop
-    S.vars_valid, S.new_stop = false, false
+    S.vars_valid = false
     if is_visible() then
-      M.refresh({ reeval = true, snapshot = snapshot, vars = true })
+      M.refresh({ reeval = true, vars = true })
     else
       S.pending = true
     end
@@ -1003,7 +1031,7 @@ function M.setup(opts)
       backends.forget(old.id)
     end
     if new then
-      S.syms, S.prev, S.vars, S.vars_valid, S.pending = {}, {}, {}, false, true
+      S.syms, S.prev, S.cur, S.vars, S.vars_valid, S.pending = {}, {}, {}, {}, false, true
     end
   end
   local function on_end()

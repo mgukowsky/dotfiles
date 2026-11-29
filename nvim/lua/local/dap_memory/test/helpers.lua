@@ -119,11 +119,13 @@ function H.setup(adapter)
   H.adapter = adapter
   local dap = require("dap")
   dap.adapters[adapter] = a.adapter
+  dap.listeners.after.scopes["dap_memory_test"] = function() H.scopes_seen = H.scopes_seen + 1 end
   require("snacks").setup({})
   H.mem = require("local.dap_memory")
   H.mem.setup()
   require("dap-view").setup({
     winbar = { default_section = "scopes", sections = { "scopes", "memory" }, custom_sections = { memory = H.mem.dapview_section() } },
+    windows = { size = 0.9 }, -- the view is a viewport, so its window size decides how many rows exist
   })
   H.stub_ui()
 end
@@ -169,6 +171,15 @@ function H.wait_frame(name)
     local s = require("dap").session()
     return s ~= nil and s.stopped_thread_id ~= nil and s.current_frame ~= nil and s.current_frame.name:find(name, 1, true) ~= nil
   end, 50), "expected to stop in frame " .. name)
+end
+
+H.scopes_seen = 0 -- nvim-dap fetches scopes after every stop, once the new frame is known
+
+--- Run a stepping action (e.g. `dap.step_over`) and wait until the debuggee has stopped again
+function H.step(action)
+  local seen = H.scopes_seen
+  action()
+  return H.check(vim.wait(10000, function() return H.scopes_seen > seen end, 20), "debuggee stopped again")
 end
 
 --- Synchronous DAP request against the current session

@@ -35,6 +35,7 @@ H.test("<leader>dM prompts and opens the view", function()
   H.input = "&anim"
   feed(leader .. "dM")
   H.expect("Memory @ &anim")
+  H.expect("symbols, 8 B/word") -- default layout
   H.eq(require("dap-view.state").current_section, "memory", "dap-view switched to the memory tab")
 end)
 
@@ -63,7 +64,7 @@ H.test("stepping keeps the view live", function()
   vim.wait(500)
   H.wait_stopped()
   H.expect("Memory @ &cat")
-  H.expect("◂ cat")
+  H.expect("cat.name.data_ptr")
   local errors = vim.tbl_filter(function(n) return n:find("dap-memory:", 1, true) end, H.notifications)
   H.eq(#errors, 0, "no dap-memory errors: " .. vim.inspect(errors))
 end)

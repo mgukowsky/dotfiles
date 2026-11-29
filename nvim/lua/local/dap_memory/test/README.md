@@ -27,6 +27,10 @@ Requirements: LuaJIT nvim; lazy.nvim plugins `nvim-dap`, `nvim-dap-view`, `snack
   for a line containing `text` (plain match, `{ pattern = true }` for Lua patterns), so positive
   assertions are race-free. Before asserting that something is *absent* or *counting* occurrences, call
   `H.settle()` (`H.expect_none` does) - otherwise you're looking at the first render.
+- The view is a viewport: it renders only the rows that fit in its window (the harness gives dap-view
+  90% of the 24-line headless grid, about 18 rows). Anchor the view near what you assert on.
+- Step with `H.step(dap.step_over)` (waits until the debuggee stopped and nvim-dap fetched the new frame),
+  not `dap.step_over()` plus sleeps.
 - Locate fixture lines with `H.find("unique snippet")`, never hard-coded line numbers.
 - Never assert absolute stack addresses: they shift with the environment. Use the header's anchor address,
   or `H.stack_end()` (reads `/proc/<pid>/maps`) for the end of the stack mapping.
