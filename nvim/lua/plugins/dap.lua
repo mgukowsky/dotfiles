@@ -67,6 +67,18 @@ local function setup_dap()
   dap.configurations.rust = dap.configurations.cpp
 end
 
+-- Step to the next instruction, bringing the Disassembly view into focus
+local function step_instruction()
+  require("dap-view").open()
+  require("dap").step_into({ granularity = "instruction" })
+
+  -- Can't unconditionally call this, since `show_view` will focus the disassembly
+  -- window if it's already being shown
+  if require("dap-view.state").current_section ~= "disassembly" then
+    require("dap-view").show_view("disassembly")
+  end
+end
+
 return {
   {
     "mfussenegger/nvim-dap",
@@ -87,7 +99,7 @@ return {
       },
     },
     keys = {
-      { "<F5>",        function() require("dap").continue() end,                                 desc = "Continue (DAP)" },
+      { "<F5>",        function() require("dap").continue() end,          desc = "Continue (DAP)" },
       {
         "<F7>",
         function()
@@ -97,15 +109,15 @@ return {
         end,
         desc = "Run overseer template"
       },
-      { "<F9>",        function() require("dap").toggle_breakpoint() end,                        desc = "Toggle breakpoint" },
-      { "<F10>",       function() require("dap").step_over() end,                                desc = "Step over" },
-      { "<F11>",       function() require("dap").step_into() end,                                desc = "Step into" },
+      { "<F9>",        function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
+      { "<F10>",       function() require("dap").step_over() end,         desc = "Step over" },
+      { "<F11>",       function() require("dap").step_into() end,         desc = "Step into" },
       -- This is the keysym for Shift+F11 (i.e. F12 + 11)
-      { "<F23>",       function() require("dap").step_out() end,                                 desc = "Step out" },
+      { "<F23>",       function() require("dap").step_out() end,          desc = "Step out" },
       -- This is the keysym for Alt+F11
-      { "<F59>",       function() require("dap").step_into({ granularity = "instruction" }) end, desc = "Next instruction" },
+      { "<F59>",       step_instruction,                                  desc = "Step instruction" },
 
-      { "<leader>dbb", function() require("dap").toggle_breakpoint() end,                        desc = "Toggle breakpoint" },
+      { "<leader>dbb", function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
 
       -- Per https://www.reddit.com/r/neovim/comments/15dtb8l/comment/ju4u4j7
       -- Seems like variables can be referenced directly and don't need the {} wrapping
@@ -153,17 +165,17 @@ return {
         desc = "Set breakpoint with log message"
       },
 
-      { "<leader>dc",  function() require("dap").continue() end,                                 desc = "Start/Continue execution" },
+      { "<leader>dc",  function() require("dap").continue() end,      desc = "Start/Continue execution" },
 
-      { "<leader>dfc", function() require("dap").focus_frame() end,                              desc = "Go to current (active) frame" },
+      { "<leader>dfc", function() require("dap").focus_frame() end,   desc = "Go to current (active) frame" },
       -- Alias
-      { "<leader>dff", function() require("dap").focus_frame() end,                              desc = "Go to current (active) frame" },
-      { "<leader>dfd", function() require("dap").down() end,                                     desc = "Go down one frame" },
-      { "<leader>dfr", function() require("dap").restart_frame() end,                            desc = "Restart execution of the current frame" },
-      { "<leader>dfu", function() require("dap").up() end,                                       desc = "Go up one frame" },
-      { "<leader>di",  function() require("dap").step_into({ granularity = "instruction" }) end, desc = "Next instruction" },
+      { "<leader>dff", function() require("dap").focus_frame() end,   desc = "Go to current (active) frame" },
+      { "<leader>dfd", function() require("dap").down() end,          desc = "Go down one frame" },
+      { "<leader>dfr", function() require("dap").restart_frame() end, desc = "Restart execution of the current frame" },
+      { "<leader>dfu", function() require("dap").up() end,            desc = "Go up one frame" },
+      { "<leader>di",  step_instruction,                              desc = "Step instruction" },
 
-      { "<leader>dK",  function() require("dap-view").hover() end,                               desc = "Evaluate expression under cursor" }, -- "next"
+      { "<leader>dK",  function() require("dap-view").hover() end,    desc = "Evaluate expression under cursor" },                            -- "next"
       -- Memory view (see local/dap_memory.lua); press `g?` inside the view for its keymaps
       {
         "<leader>dm",
