@@ -176,7 +176,7 @@ return {
       { "<leader>di",  step_instruction,                              desc = "Step instruction" },
 
       { "<leader>dK",  function() require("dap-view").hover() end,    desc = "Evaluate expression under cursor" },                            -- "next"
-      -- Memory view (see local/dap_memory.lua); press `g?` inside the view for its keymaps
+      -- Memory view (see local/dap_memory/); press `g?` inside the view for its keymaps
       {
         "<leader>dm",
         function() require("local.dap_memory").goto_cursor() end,

@@ -4,8 +4,8 @@
 
   - Two layouts, toggled with `t`:
       * hex:     `address | units in the selected format | ASCII`. Bytes belonging to variables are
-                 highlighted; variable names, symbols living in the row and symbols that pointer-sized
-                 words point to are shown at the end of the line.
+                 highlighted; variable names, symbols living in the row (codelldb only) and symbols
+                 that pointer-sized words point to are shown at the end of the line.
       * symbols: one pointer-sized word per line (like WinDbg's `dps`), labeled with the variable/field
                  stored there and the symbol its value points to.
   - Bytes that changed since the previous stop are highlighted.
@@ -48,7 +48,6 @@ local S = {
   mode = "hex", ---@type "hex"|"symbols"
   fmt = "x1",
   cols = nil, ---@type integer?
-  big_endian = false,
   hex_symbols = true,
   bytes = {}, ---@type table<integer, integer|false> offset from `base` -> byte (false: unreadable)
   count = 0,
@@ -90,12 +89,7 @@ local function row_bytes()
   return S.mode == "symbols" and unit or math.max(unit, cols - cols % unit)
 end
 
---- Apply the byte-order setting to a value's bytes (least significant first)
-local function swap(le)
-  return S.big_endian and vim.iter(le):rev():totable() or le
-end
-
---- Bytes of the value at `off` (least significant first), or nil if any is unreadable
+--- Bytes of the (little-endian) value at `off`, or nil if any is unreadable
 local function value_bytes(off, size)
   local le = {}
   for i = 0, size - 1 do
@@ -105,7 +99,7 @@ local function value_bytes(off, size)
     end
     le[i + 1] = b
   end
-  return swap(le)
+  return le
 end
 
 local function changed(off, size)
@@ -216,7 +210,6 @@ local function header_text()
   end
   add(true, S.mode == "hex" and ("%s, %d B/row"):format(S.fmt, row_bytes())
     or ("symbols, %d B/word"):format(M.config.pointer_size))
-  add(true, S.big_endian and "BE" or "LE")
   add(S.expr, S.reeval and "auto-reeval" or "no reeval")
   add(s, s and backends.get(s).name)
   add(S.running, "RUNNING")
@@ -284,8 +277,8 @@ local function render()
   if S.status or not S.base then
     L.empty = true
     vim.list_extend(lines, { "", "  " .. (S.status or "No address selected."), "",
-      "  Press `a` (or <leader>dm anywhere) to enter an address or expression,",
-      "  or <leader>dM on a variable/function name in a source buffer." })
+      "  Press `a` (or <leader>dM anywhere) to enter an address or expression,",
+      "  or <leader>dm on a variable/function name in a source buffer." })
   else
     -- Alternate highlight colors between top-level variables, in address order
     local tops = vim.tbl_filter(function(v) return v.depth == 0 end, S.vars)
@@ -397,29 +390,6 @@ local function symbolize_cached(s, addrs)
   end
 end
 
---- Symbols living in the displayed range. Backends with a symbol table answer directly; otherwise
---- symbolize every row start and keep the exact symbol starts.
-local function fetch_locations(s, count)
-  local locs, first = backends.call(s, "locations", S.base, count)
-  if locs then
-    return locs, first
-  end
-  local starts = {}
-  for a = S.base, S.base + count - 1, row_bytes() do
-    starts[#starts + 1] = a
-  end
-  symbolize_cached(s, starts)
-  locs = {}
-  for _, a in ipairs(starts) do
-    local sym = S.syms[key(a)]
-    if sym and sym.is_symbol and not sym.text:find("+0x", 1, true) then
-      locs[#locs + 1] = { addr = a, name = sym.text }
-    end
-  end
-  local f = S.syms[key(S.base)]
-  return locs, f and f.is_symbol and f.text or nil
-end
-
 --- Re-read memory and redraw. Must run inside a coroutine.
 ---@param opts {reeval: boolean?, snapshot: boolean?, vars: boolean?}?
 local function do_refresh(opts)
@@ -476,8 +446,9 @@ local function do_refresh(opts)
   end
   render()
 
-  -- Then fill in symbols: those living in the range, and those that pointer-like words point to
-  local locs, first = fetch_locations(s, count)
+  -- Then fill in symbols: those living in the range (only backends with a symbol table, i.e. codelldb,
+  -- can answer that cheaply), and those that pointer-like words point to
+  local locs, first = backends.call(s, "locations", S.base, count)
   local ptrs = {}
   for off = 0, count - M.config.pointer_size do
     local n = is_pointer_word(off) and pointer_at(off)
@@ -487,7 +458,7 @@ local function do_refresh(opts)
   end
   symbolize_cached(s, ptrs)
   if gen == S.gen then
-    S.locs, S.loc_first, S.locs_key = locs, first, range
+    S.locs, S.loc_first, S.locs_key = locs or {}, first, range
     render()
   end
 end
@@ -848,7 +819,7 @@ function M.edit_value()
     if not new then
       return vim.notify("dap-memory: " .. err, log.ERROR)
     end
-    local data = vim.base64.encode(string.char(unpack(swap(new))))
+    local data = vim.base64.encode(string.char(unpack(new)))
     run_async(function()
       local e = backends.request(s, "writeMemory", { memoryReference = hex(addr), offset = 0, data = data })
       if e then
@@ -888,14 +859,13 @@ end
 
 -- { lhs (or list of lhs), action, description }; also used to generate the help window
 local KEYMAPS = {
-  { "a",                       M.goto_prompt,                           "Go to address/expression (also <leader>dm)" },
+  { "a",                       M.goto_prompt,                           "Go to address/expression (also <leader>dM)" },
   { "<CR>",                    M.follow_pointer,                        "Follow the pointer under the cursor" },
   { { "<BS>", "<C-o>" },       function() history_go(-1) end,           "Back in jump history" },
   { "<C-i>",                   function() history_go(1) end,            "Forward in jump history" },
   { "t",                       M.toggle_mode,                           "Toggle hex / symbols layout" },
   { "f",                       M.select_format,                         "Select display format" },
   { "c",                       M.cycle_cols,                            "Cycle bytes per row (hex layout)" },
-  { "o",                       toggle("big_endian"),                    "Toggle byte order" },
   { "p",                       toggle("hex_symbols"),                   "Toggle pointer symbols (hex layout)" },
   { "=",                       toggle("reeval"),                        "Toggle re-evaluating the expression on stop" },
   { "s",                       M.edit_value,                            "Set the value under the cursor" },
@@ -917,12 +887,26 @@ local function lhs_list(k)
   return type(k[1]) == "table" and k[1] or { k[1] }
 end
 
+--- Modal keymap help, centered on the editor (closes on q / <Esc> / g? or when focus leaves it)
 function M.help()
   local lines = vim.tbl_map(function(k)
-    return ("%-20s %s"):format(table.concat(lhs_list(k), " / "), k[3])
+    return (" %-20s %s "):format(table.concat(lhs_list(k), " / "), k[3])
   end, KEYMAPS)
-  lines[#lines + 1] = ("%-20s %s"):format("<leader>dM", "(source buffer) show the variable/function under the cursor")
-  vim.lsp.util.open_floating_preview(lines, "", { border = "rounded", title = " Memory view ", focus_id = "dap_memory_help" })
+  lines[#lines + 1] = (" %-20s %s "):format("<leader>dm", "(source buffer) show the variable/function under the cursor")
+  require("snacks").win({
+    text = lines,
+    width = math.max(unpack(vim.tbl_map(vim.fn.strdisplaywidth, lines))),
+    height = #lines,
+    border = "rounded",
+    title = " Memory view keymaps ",
+    backdrop = 60,
+    enter = true,
+    bo = { modifiable = false },
+    keys = { q = "close", ["<Esc>"] = "close", ["g?"] = "close" },
+    on_win = function(win)
+      win:on("BufLeave", function() win:close() end, { buf = true })
+    end,
+  })
 end
 
 --- Buffer factory for nvim-dap-view
@@ -973,17 +957,6 @@ function M.dapview_section()
   }
 end
 
-local function set_highlights()
-  for group, target in pairs({
-    DapMemHeader = "Title", DapMemAddress = "LineNr", DapMemZero = "Comment", DapMemChanged = "DiagnosticError",
-    DapMemUnreadable = "NonText", DapMemAscii = "String", DapMemVarA = "DiffAdd", DapMemVarB = "DiffChange",
-    DapMemVarName = "Identifier", DapMemSymbol = "Function", DapMemPointsToVar = "Type", DapMemSection = "Comment",
-    DapMemCursor = "Visual",
-  }) do
-    api.nvim_set_hl(0, group, { link = target, default = true })
-  end
-end
-
 local did_setup = false
 
 ---@param opts table? overrides for M.config
@@ -994,8 +967,12 @@ function M.setup(opts)
     return
   end
   did_setup = true
-  set_highlights()
-  api.nvim_create_autocmd("ColorScheme", { group = api.nvim_create_augroup("DapMemoryHl", {}), callback = set_highlights })
+  -- Linked by default (so colorschemes can override them) and re-applied after `:colorscheme`
+  require("snacks").util.set_hl({
+    Header = "Title", Address = "LineNr", Zero = "Comment", Changed = "DiagnosticError", Unreadable = "NonText",
+    Ascii = "String", VarA = "DiffAdd", VarB = "DiffChange", VarName = "Identifier", Symbol = "Function",
+    PointsToVar = "Type", Section = "Comment", Cursor = "Visual",
+  }, { prefix = "DapMem", default = true })
 
   local dap, ID = require("dap"), "dap_memory"
   dap.listeners.before.event_stopped[ID] = function()
