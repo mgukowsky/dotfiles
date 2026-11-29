@@ -164,20 +164,28 @@ return {
       { "<leader>di",  function() require("dap").step_into({ granularity = "instruction" }) end, desc = "Next instruction" },
 
       { "<leader>dK",  function() require("dap-view").hover() end,                               desc = "Evaluate expression under cursor" }, -- "next"
-      { "<leader>dn",  function() require("dap").step_over() end,                                desc = "Step Over" },                        -- "next"
-      { "<leader>do",  function() require("dap").step_out() end,                                 desc = "Step Out" },                         -- "finish"
-      { "<leader>dp",  function() require("dap").pause() end,                                    desc = "Pause execution" },
-      { "<leader>ds",  function() require("dap").step_into() end,                                desc = "Step Into" },
-      { "<leader>dv",  function() require("nvim-dap-virtual-text").toggle() end,                 desc = "Toggle Virtual Text" },
-      { "<leader>du",  function() require("dap").run_to_cursor() end,                            desc = "Run until current line" }, -- this will temporarily disable breakpoints
-      { "<leader>dw",  function() require("dap-view").add_expr() end,                            desc = "Watch the current expression" },
-      { "<leader>dx",  function() require("dap").terminate() end,                                desc = "Terminate running program" },
+      -- Memory view (see local/dap_memory.lua); press `g?` inside the view for its keymaps
+      {
+        "<leader>dm",
+        function() require("local.dap_memory").goto_cursor() end,
+        mode = { "n", "x" },
+        desc = "Memory view: go to variable/function under cursor"
+      },
+      { "<leader>dM",  function() require("local.dap_memory").goto_prompt() end,              desc = "Memory view: go to address/expression" },
+      { "<leader>dn",  function() require("dap").step_over() end,                             desc = "Step Over" }, -- "next"
+      { "<leader>do",  function() require("dap").step_out() end,                              desc = "Step Out" },  -- "finish"
+      { "<leader>dp",  function() require("dap").pause() end,                                 desc = "Pause execution" },
+      { "<leader>ds",  function() require("dap").step_into() end,                             desc = "Step Into" },
+      { "<leader>dv",  function() require("nvim-dap-virtual-text").toggle() end,              desc = "Toggle Virtual Text" },
+      { "<leader>du",  function() require("dap").run_to_cursor() end,                         desc = "Run until current line" }, -- this will temporarily disable breakpoints
+      { "<leader>dw",  function() require("dap-view").add_expr() end,                         desc = "Watch the current expression" },
+      { "<leader>dx",  function() require("dap").terminate() end,                             desc = "Terminate running program" },
 
-      { "<leader>dqq", function() require("telescope").extensions.dap.commands() end,            desc = "Command search" },
-      { "<leader>dqb", function() require("telescope").extensions.dap.list_breakpoints() end,    desc = "List breakpoints" },
-      { "<leader>dqc", function() require("telescope").extensions.dap.configurations() end,      desc = "Select configuration" },
-      { "<leader>dqf", function() require("telescope").extensions.dap.frames() end,              desc = "List frames" },
-      { "<leader>dqv", function() require("telescope").extensions.dap.variables() end,           desc = "List variables" },
+      { "<leader>dqq", function() require("telescope").extensions.dap.commands() end,         desc = "Command search" },
+      { "<leader>dqb", function() require("telescope").extensions.dap.list_breakpoints() end, desc = "List breakpoints" },
+      { "<leader>dqc", function() require("telescope").extensions.dap.configurations() end,   desc = "Select configuration" },
+      { "<leader>dqf", function() require("telescope").extensions.dap.frames() end,           desc = "List frames" },
+      { "<leader>dqv", function() require("telescope").extensions.dap.variables() end,        desc = "List variables" },
     },
     config = function()
       install_dap_signs()
@@ -196,10 +204,16 @@ return {
       { "<leader>dt", function() require("dap-view").toggle(true) end, desc = "Toggle DAP UI" },
     },
     config = function()
+      local dap_memory = require("local.dap_memory")
+      dap_memory.setup()
       require("dap-view").setup({
         winbar = {
           default_section = "scopes",
-          sections = { "console", "watches", "scopes", "exceptions", "breakpoints", "disassembly", "threads", "repl", "sessions" },
+          sections = { "console", "watches", "scopes", "exceptions", "breakpoints", "disassembly", "memory", "threads", "repl", "sessions" },
+          custom_sections = {
+            -- Visual Studio-style memory viewer, on the "M" tab
+            memory = dap_memory.dapview_section(),
+          },
           controls = { enabled = false },
         },
         help = { border = "rounded" },

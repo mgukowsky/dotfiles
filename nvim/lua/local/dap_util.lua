@@ -5,7 +5,7 @@ local M = {}
 function M.get_cpptools_path()
   -- First, we may just have the AUR repo available.
   local aurpath = "/usr/share/cpptools-debug/bin/OpenDebugAD7"
-  if vim.fn.executable(aurpath) then
+  if vim.fn.executable(aurpath) == 1 then
     return aurpath
   end
 
