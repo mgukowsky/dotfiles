@@ -296,7 +296,9 @@ local function setup_lsps()
       {
         buffer = bufnr,
         { "<leader>dqd",  function() rlsp("debuggables") end,                  desc = "Select program to debug" },
+        { "<leader>drr",  function() rlsp("debuggables") end,                  desc = "Select program to debug" },
         { "<leader>dqD",  function() rlsp("debug") end,                        desc = "Debug target at cursor" },
+        { "<leader>drR",  function() rlsp("debug") end,                        desc = "Debug target at cursor" },
         { "<leader>la",   function() rlsp("codeAction") end,                   desc = "Code action (Rust)" },
         { "<leader>lrc",  function() rlsp("openCargo") end,                    desc = "Cargo.toml" },
         { "<leader>lre",  function() rlsp("explainError") end,                 desc = "Explain error" },
