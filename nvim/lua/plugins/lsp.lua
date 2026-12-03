@@ -335,10 +335,13 @@ local function setup_lsps()
     })
   end
 
+  -- rustaceanvim reads vim.lsp.config['rust-analyzer'] and manages the client itself.
+  -- Do NOT call vim.lsp.enable("rust-analyzer"): Neovim's FileType handler would then
+  -- validate this cmd-less config and detach the client from library files
+  -- (e.g. stdlib sources under ~/.rustup), which rustaceanvim attaches synchronously.
   vim.lsp.config('rust-analyzer', {
     on_attach = rustacean_on_attach,
   })
-  vim.lsp.enable("rust-analyzer")
 
   -- Enable LSPs that don't require any additional configs/aren't managed by other plugins.
   -- lua_ls settings are handled by lazydev.nvim.
