@@ -25,8 +25,6 @@ vim.diagnostic.config({
   },
 })
 
-local TSSERVER_FTS = { "css", "html", "javascript", "javascriptreact", "typescript", "typescriptreact" }
-
 -- Recommended LSP configuration per https://github.com/neovim/nvim-lspconfig
 local function on_attach(_, bufnr)
   local wk = require("which-key")
@@ -344,7 +342,7 @@ local function setup_lsps()
 
   -- Enable LSPs that don't require any additional configs/aren't managed by other plugins.
   -- lua_ls settings are handled by lazydev.nvim.
-  vim.lsp.enable({ "denols", "glsl_analyzer", "lua_ls", "ruby_lsp", "tombi", "ty" })
+  vim.lsp.enable({ "denols", "glsl_analyzer", "lua_ls", "ruby_lsp", "tombi", "tsc", "ty" })
 end
 
 return {
@@ -458,24 +456,4 @@ return {
       },
     },
   },
-  {
-    -- Handles JS/TS LSP (tsserver)
-    "pmizio/typescript-tools.nvim",
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-      "neovim/nvim-lspconfig",
-    },
-    ft = TSSERVER_FTS,
-    config = function()
-      require("typescript-tools").setup({
-        on_attach = on_attach,
-        settings = {
-          jsx_close_tag = {
-            enable = true,
-            filetypes = TSSERVER_FTS,
-          }
-        },
-      })
-    end
-  }
 }
