@@ -17,7 +17,7 @@ opt.clipboard:append("unnamedplus")
 
 opt.completeopt = { "menu", "menuone", "noselect" } -- Trigger menu for a single entry
 
-opt.colorcolumn = { 100 }                           -- Rulers
+opt.colorcolumn = { "100" }                           -- Rulers
 opt.cursorline = true                               -- Highlight the current line as needed
 opt.expandtab = true                                -- Use spaces instead of tabs
 opt.exrc = true                                     -- Load external rc files, if present
