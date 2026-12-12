@@ -2,7 +2,7 @@ return {
   {
     'nvim-lualine/lualine.nvim',
     dependencies = {
-      'nvim-tree/nvim-web-devicons',
+      'nvim-mini/mini.icons',
       'Mofiqul/dracula.nvim',
       'Mofiqul/vscode.nvim',
       'mfussenegger/nvim-dap',
