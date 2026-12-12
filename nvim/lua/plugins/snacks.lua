@@ -7,6 +7,11 @@ return {
     dim = {
       animate = { enabled = false },
     },
+    -- Vertical lines for each indent level
+    indent = {
+      indent = { char = "¦" },
+      scope = { enabled = false },
+    },
     -- Replaces vim.ui.input (vim.ui.select is handled by telescope-ui-select)
     input = { enabled = true },
     -- Replaces vim.notify
