@@ -15,8 +15,6 @@ return {
     { "<leader>hs", function() require("gitsigns").stage_hunk() end,                desc = "Stage hunk" },
     { "<leader>hS", function() require("gitsigns").stage_buffer() end,              desc = "Stage buffer" },
     { "<leader>hu", function() require("gitsigns").reset_hunk() end,                desc = "Reset hunk" },
-    { "]C",         function() require("gitsigns").nav_hunk("last") end,            desc = "Last Hunk" },
-    { "[C",         function() require("gitsigns").nav_hunk("first") end,           desc = "First Hunk" },
 
     -- Hunk text object
     { "ih",         ":<C-U>Gitsigns select_hunk<CR>",                               mode = { "o", "x" },               desc = "Select git hunk" }
