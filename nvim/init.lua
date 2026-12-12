@@ -56,4 +56,7 @@ vim.cmd.packadd("nvim.undotree")
 -- Enable next-gen UI
 require("vim._core.ui2").enable()
 
+-- Flash the cursor position after big jumps
+require("local.beacon").setup()
+
 vim.cmd.colorscheme(G_COLORSCHEME)
