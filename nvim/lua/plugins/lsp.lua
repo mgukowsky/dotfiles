@@ -388,7 +388,7 @@ return {
         init = function()
           vim.g.rustaceanvim = {
             tools = {
-              executor = "toggleterm",
+              executor = require("local.terminal").rustaceanvim_executor,
               float_win_config = {
                 auto_focus = true,
                 border = "rounded",

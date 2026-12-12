@@ -29,5 +29,8 @@ return {
   keys = {
     { "<leader>f", function() Snacks.zen() end,           desc = "Toggle Zen mode" },
     { "<M-a>",     function() Snacks.notifier.hide() end, desc = "Dismiss notifications" },
+    -- Similar to VSCode Ctrl+`; also mapped in terminal mode so it can hide the terminal
+    { "<leader>`", function() require("local.terminal").toggle() end, mode = { "n", "t" }, desc = "Toggle terminal" },
+    { "<leader>~", function() require("local.terminal").select() end, desc = "Select terminal" },
   }
 }
