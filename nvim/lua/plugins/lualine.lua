@@ -3,7 +3,6 @@ return {
     'nvim-lualine/lualine.nvim',
     dependencies = {
       'nvim-mini/mini.icons',
-      'Mofiqul/dracula.nvim',
       'Mofiqul/vscode.nvim',
     },
     config = function()
@@ -25,12 +24,10 @@ return {
       end
 
       -- If there's a lualine theme available for the colorscheme, use it
-      local lualine_colorschemes = { "fluoromachine", "lackluster", "tokyonight" }
+      local lualine_colorschemes = { "tokyonight" }
 
       local themestr = "auto"
-      if G_COLORSCHEME == "dracula" then
-        themestr = "dracula-nvim"
-      elseif G_COLORSCHEME == "vscode" then
+      if G_COLORSCHEME == "vscode" then
         themestr = lualine_theme
       elseif vim.list_contains(lualine_colorschemes, G_COLORSCHEME) then
         themestr = G_COLORSCHEME
