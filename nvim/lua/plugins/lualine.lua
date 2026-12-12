@@ -5,7 +5,6 @@ return {
       'nvim-mini/mini.icons',
       'Mofiqul/dracula.nvim',
       'Mofiqul/vscode.nvim',
-      'mfussenegger/nvim-dap',
     },
     config = function()
       local vscPalette = require("vscode.colors").get_colors()
@@ -21,7 +20,8 @@ return {
       end
 
       function dap_status_comp:update_status()
-        return require("dap").status()
+        -- Don't force nvim-dap to load just to render the statusline; there's no session until it's loaded anyway
+        return package.loaded["dap"] and require("dap").status() or ""
       end
 
       -- If there's a lualine theme available for the colorscheme, use it

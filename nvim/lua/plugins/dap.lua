@@ -92,6 +92,9 @@ return {
           only_first_definition = false,
         }
       },
+      -- Loaded with DAP (not telescope), since the extension requires nvim-dap at load time. Telescope loads the
+      -- extension on first access of `require("telescope").extensions.dap`, i.e. from the <leader>dq* mappings below.
+      "nvim-telescope/telescope-dap.nvim",
     },
     keys = {
       { "<F5>",        function() require("dap").continue() end,          desc = "Continue (DAP)" },
@@ -216,11 +219,14 @@ return {
         },
         help = { border = "rounded" },
       })
+      -- nvim-dap-disasm must be set up after nvim-dap-view
+      require("lazy").load({ plugins = { "nvim-dap-disasm" } })
     end,
   },
   {
+    -- Loaded by nvim-dap-view's config; would otherwise load at startup and pull in the whole DAP stack
     "Jorenar/nvim-dap-disasm",
-    dependencies = "igorlfs/nvim-dap-view",
+    lazy = true,
     config = true,
   },
   -- {
@@ -267,5 +273,4 @@ return {
       require("dap-python").setup(pypath)
     end,
   },
-  "nvim-telescope/telescope-dap.nvim",
 }
