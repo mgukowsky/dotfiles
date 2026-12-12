@@ -36,6 +36,7 @@
   "rustaceanvim": { "branch": "main", "commit": "280c3eceb0c37987fa72bbc3aa74665839480a6b" },
   "schemastore.nvim": { "branch": "main", "commit": "966d58c6cf5007a5ba3f668956a8a14c98aac34a" },
   "snacks.nvim": { "branch": "main", "commit": "e620d0144be6c3fba16026e94a98d4a56d56f1d1" },
+  "stcursorword": { "branch": "main", "commit": "ab099f1682a0b251cda8f089d028a31426b83a06" },
   "telescope-dap.nvim": { "branch": "master", "commit": "783366bd6c1e7fa0a5c59c07db37f49c805a28df" },
   "telescope-luasnip.nvim": { "branch": "master", "commit": "07a2a2936a7557404c782dba021ac0a03165b343" },
   "telescope-symbols.nvim": { "branch": "master", "commit": "a6d0127a53d39b9fc2af75bd169d288166118aec" },
