@@ -103,7 +103,6 @@ else
         "hrsh7th/cmp-cmdline",
         -- Conflicts with the lsp_signature.nvim plugin
         -- "hrsh7th/cmp-nvim-lsp-signature-help",
-        "ray-x/cmp-treesitter",
 
         -- LuaSnip, to support nvim-cmp
         "L3MON4D3/LuaSnip",
@@ -140,7 +139,6 @@ else
                 nvim_lsp = "🐲",
                 lazydev = "📜",
                 luasnip = "🤓",
-                treesitter = "🎄",
               },
             }),
             expandable_indicator = true,
@@ -188,7 +186,6 @@ else
           }),
           sources = cmp.config.sources({
             { name = "nvim_lsp",   keyword_length = 1 },
-            { name = "treesitter", keyword_length = 2 },
             { name = "buffer",     keyword_length = 2 },
             { name = "luasnip",    keyword_length = 3 },
             -- { name = "nvim_lsp_signature_help" },
