@@ -108,8 +108,6 @@ else
         "L3MON4D3/LuaSnip",
         "saadparwaiz1/cmp_luasnip",
         "rafamadriz/friendly-snippets",
-
-        "nvim-lua/plenary.nvim",
         -- Icons in completion menu
         "onsails/lspkind.nvim",
       },
