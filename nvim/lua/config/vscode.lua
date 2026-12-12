@@ -8,7 +8,7 @@
 -- Things vscode-neovim already handles for us, and which are therefore NOT mapped here:
 --  - `gc`/`gcc` (commenting; replaces Comment.nvim's linewise mappings), `gq`/`=` (formatting)
 --  - `K`/`gh` (hover), `gd`, `gD`, `gf`, `gF`, `gH`, `gO` (document symbols)
---  - `<C-w>` window navigation (replaces the hydra.nvim "Window nav" head)
+--  - `<C-w>` window navigation
 --  - `vim.lsp.buf.*` is shimmed to VSCode commands, so nvim's default `grn` (rename), `gra` (code action) and `grt`
 --    (type definition) mappings work as-is
 --  - F5/F9/F10/F11/Shift+F11 are never sent to nvim; VSCode's native debug bindings already match the nvim-dap ones
