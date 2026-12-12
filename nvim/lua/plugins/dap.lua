@@ -54,10 +54,8 @@ local function setup_dap()
     -- }
   }
 
+  -- N.B. nvim-dap's default launch.json decoder (vim.json.decode) already skips comments
   local dap_vscode = require("dap.ext.vscode")
-  -- Better Json support for nvim-dap, per
-  -- https://github.com/stevearc/overseer.nvim/blob/master/doc/third_party.md#dap
-  dap_vscode.json_decode = require("overseer.json").decode
   -- N.B. that this will cause multiple "cppdbg: <cfg name>" entries to show up in the
   -- list of configurations
   dap_vscode.type_to_filetypes.cppdbg = { "c", "cpp", "rust" }
