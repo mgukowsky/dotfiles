@@ -77,10 +77,6 @@ g.health = { style = 'float' }
 
 -- Configuration for plugins; mainly managed through global variables
 
--- Make limelight OK with our transparent background
-g.limelight_conceal_ctermfg = "DarkGray"
-g.limelight_conceal_guifg = "DarkGray"
-
 -- Show quote characters in JSON files
 g.vim_json_conceal = 0
 
