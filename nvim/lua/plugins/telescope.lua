@@ -34,6 +34,21 @@ return {
       { "<leader><M-.>",    "<cmd>Telescope nerdy<CR>",                                       desc = "Nerd font glyph search" },
       { "<leader><leader>", function() require("telescope.builtin").builtin() end,            desc = "Telescope picker search" },
     },
+    init = function()
+      -- telescope-ui-select only replaces vim.ui.select once telescope's config runs, so install a shim that
+      -- lazy-loads telescope on the first call and then forwards to the real implementation.
+      local builtin_select = vim.ui.select
+      local shim
+      shim = function(...)
+        require("lazy").load({ plugins = { "telescope.nvim" } })
+        if vim.ui.select == shim then
+          -- ui-select failed to load; fall back to the builtin implementation
+          vim.ui.select = builtin_select
+        end
+        return vim.ui.select(...)
+      end
+      vim.ui.select = shim
+    end,
     config = function()
       local telescopeConfig = require("telescope.config")
       local vimgrep_arguments = { unpack(telescopeConfig.values.vimgrep_arguments) }

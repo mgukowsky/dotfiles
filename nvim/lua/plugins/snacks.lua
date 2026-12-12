@@ -7,6 +7,8 @@ return {
     dim = {
       animate = { enabled = false },
     },
+    -- Replaces vim.ui.input (vim.ui.select is handled by telescope-ui-select)
+    input = { enabled = true },
     zen = {
       toggles = { dim = true },
       center = true,
