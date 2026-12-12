@@ -98,7 +98,6 @@ else
       dependencies = {
         -- nvim-cmp plugins
         "hrsh7th/cmp-nvim-lsp",
-        "hrsh7th/cmp-nvim-lua",
         "hrsh7th/cmp-buffer",
         "hrsh7th/cmp-path",
         "hrsh7th/cmp-cmdline",
@@ -139,7 +138,6 @@ else
               menu = {
                 buffer = "🔠",
                 nvim_lsp = "🐲",
-                nvim_lua = "📜",
                 lazydev = "📜",
                 luasnip = "🤓",
                 treesitter = "🎄",
@@ -191,7 +189,6 @@ else
           sources = cmp.config.sources({
             { name = "nvim_lsp",   keyword_length = 1 },
             { name = "treesitter", keyword_length = 2 },
-            { name = "nvim_lua",   keyword_length = 2 },
             { name = "buffer",     keyword_length = 2 },
             { name = "luasnip",    keyword_length = 3 },
             -- { name = "nvim_lsp_signature_help" },
