@@ -368,12 +368,11 @@ return {
         opts = {
           library = {
             -- See the configuration section for more details
-            -- Load luvit types when the `vim.uv` word is found
-            { path = "luvit-meta/library", words = { "vim%.uv" } },
+            -- Load luvit types (bundled with lua_ls) when the `vim.uv` word is found
+            { path = "${3rd}/luv/library", words = { "vim%.uv" } },
           },
         },
       },
-      { "Bilal2453/luvit-meta", ft = "lua", lazy = true }, -- optional `vim.uv` typings
       -- setup for this plugin is handled by the yamlls setup
       -- "someone-stole-my-name/yaml-companion.nvim",
       {
