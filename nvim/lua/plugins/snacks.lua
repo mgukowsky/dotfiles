@@ -16,6 +16,8 @@ return {
     input = { enabled = true },
     -- Replaces vim.notify
     notifier = { enabled = true },
+    -- Highlight LSP references of the word under the cursor
+    words = { enabled = true },
     zen = {
       toggles = { dim = true },
       center = true,
