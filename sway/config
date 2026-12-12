@@ -269,6 +269,13 @@ bindsym --locked XF86AudioRaiseVolume exec adjust-volume +
 bindsym --locked XF86AudioLowerVolume exec adjust-volume -
 bindsym --locked XF86AudioMute exec adjust-volume x
 
+# Special keys to control media via playerctl
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioPause exec playerctl play-pause
+bindsym --locked XF86AudioPrev exec playerctl previous
+bindsym --locked XF86AudioNext exec playerctl next
+bindsym --locked XF86AudioStop exec playerctl stop
+
 # Emoji picker
 bindsym $mod+period exec BEMOJI_PICKER_CMD="fuzzel -d" bemoji -nt
 
@@ -278,6 +285,7 @@ bindsym $mod+Shift+n exec swaync-client --hide-latest
 
 # Screen snip
 bindsym $mod+Shift+s exec wayland_screensnip
+bindsym Print exec wayland_screensnip
 
 # Text extract
 bindsym $mod+Shift+t exec wayland_text_extract
