@@ -38,7 +38,7 @@ M.KEY_GROUPS = {
   { "<leader>dq", group = "DAP commands" },
   { "<leader>h",  group = "Git Hunk operations" },
   { "<leader>l",  group = "LSP functions" },
-  { "<leader>o",  group = "Tasks (tasks.json)" },
+  { "<leader>o",  group = "Overseer runner (tasks.json)" },
   { "<leader>q",  group = "Extended functionality" },
 }
 

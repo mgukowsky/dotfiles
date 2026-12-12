@@ -95,9 +95,20 @@ return {
       -- Loaded with DAP (not telescope), since the extension requires nvim-dap at load time. Telescope loads the
       -- extension on first access of `require("telescope").extensions.dap`, i.e. from the <leader>dq* mappings below.
       "nvim-telescope/telescope-dap.nvim",
+      -- Runs launch.json preLaunchTask/postDebugTask (from tasks.json) when starting a debug session
+      "stevearc/overseer.nvim",
     },
     keys = {
       { "<F5>",        function() require("dap").continue() end,          desc = "Continue (DAP)" },
+      {
+        "<F7>",
+        function()
+          local overseer = require("overseer")
+          overseer.open()
+          overseer.run_template()
+        end,
+        desc = "Run overseer template"
+      },
       { "<F9>",        function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
       { "<F10>",       function() require("dap").step_over() end,         desc = "Step over" },
       { "<F11>",       function() require("dap").step_into() end,         desc = "Step into" },

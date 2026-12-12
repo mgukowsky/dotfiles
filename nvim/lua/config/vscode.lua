@@ -144,7 +144,7 @@ map_all({
   { "<leader>hu", "git.revertSelectedRanges",               desc = "Reset hunk" },
 
   ---------------------------------------------------------------------------------------------------------------------
-  -- snacks.terminal, VSCode tasks (nvim-tree's <C-n> lives in vscode/keybindings.json)
+  -- snacks.terminal, overseer.nvim (nvim-tree's <C-n> lives in vscode/keybindings.json)
   ---------------------------------------------------------------------------------------------------------------------
   { "<leader>`",  "workbench.action.terminal.toggleTerminal", desc = "Toggle terminal" },
   { "<leader>~",  "workbench.action.quickOpenTerm",         desc = "Select terminal" },
