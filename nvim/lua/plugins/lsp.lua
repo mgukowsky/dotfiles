@@ -162,12 +162,8 @@ local function on_attach(_, bufnr)
 end
 
 local function get_lsp_caps()
-  if G_USE_BLINK then
-    return require('blink.cmp').get_lsp_capabilities(vim.lsp.protocol.make_client_capabilities())
-  else
-    -- nvim-cmp; needs to be set as the "capabilities for each lsp"
-    return require("cmp_nvim_lsp").default_capabilities(vim.lsp.protocol.make_client_capabilities())
-  end
+  -- nvim-cmp; needs to be set as the "capabilities for each lsp"
+  return require("cmp_nvim_lsp").default_capabilities(vim.lsp.protocol.make_client_capabilities())
 end
 
 local function setup_lsps()
@@ -354,7 +350,7 @@ return {
       "folke/which-key.nvim",
       "nvim-treesitter/nvim-treesitter",
       "nvim-telescope/telescope.nvim",
-      G_USE_BLINK and "saghen/blink.cmp" or "hrsh7th/cmp-nvim-lsp",
+      "hrsh7th/cmp-nvim-lsp",
       "b0o/schemastore.nvim",
 
       {
@@ -370,7 +366,7 @@ return {
       },
       -- setup for this plugin is handled by the yamlls setup
       -- "someone-stole-my-name/yaml-companion.nvim",
-      -- G_USE_BLINK and {} or {
+      -- {
       --   "ray-x/lsp_signature.nvim",
       --   event = "VeryLazy",
       --   opts = {

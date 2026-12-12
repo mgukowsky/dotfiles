@@ -16,9 +16,6 @@ end
 
 G_COLORSCHEME = "tokyonight-night"
 
--- If false, fallback to using nvim-cmp
-G_USE_BLINK = false
-
 -- True when nvim is embedded in VSCode via the vscode-neovim extension, which sets `g:vscode` before this file runs.
 -- In this mode VSCode owns the UI, insert mode, LSP, etc., so only text-editing plugins are loaded
 -- (see `defaults.cond` in config/lazy.lua) and many mappings are redirected to VSCode commands (see config/vscode.lua).
