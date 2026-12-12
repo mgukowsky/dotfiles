@@ -11,10 +11,18 @@ return {
     event = "VeryLazy",
     config = function()
       local wk = require("which-key")
+      local window_hydra = require("local.window_hydra")
       wk.setup({
         preset = "modern",
         notify = true,
         sort = { "alphanum", "mod" },
+        delay = function(ctx)
+          -- Never show the popup while <C-w> (window commands) is pending
+          if ctx.mode == "n" and vim.startswith(ctx.keys, "<C-W>") then
+            return window_hydra.NEVER_MS
+          end
+          return ctx.plugin and 0 or 200 -- which-key's default
+        end,
       })
 
       -- Group names live in a shared table so the VSCode which-key menu can use them too

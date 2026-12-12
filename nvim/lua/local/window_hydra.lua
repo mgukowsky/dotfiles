@@ -1,9 +1,12 @@
--- Hydra-style window navigation (replaces hydra.nvim): <C-w>h/j/k/l moves to a window, then keeps the which-key <C-w>
--- popup open in loop mode, so further window commands can be chained (e.g. `<C-w>hhj`) without repeating <C-w>.
--- Exits on <Esc>, or automatically after TIMEOUT_MS without a keypress.
+-- Hydra-style window navigation (replaces hydra.nvim): <C-w>h/j/k/l moves to a window, then keeps <C-w> pending via
+-- which-key's loop mode (with its popup hidden), so further window commands can be chained (e.g. `<C-w>hhj`) without
+-- repeating <C-w>. Exits on <Esc>, or automatically after TIMEOUT_MS without a keypress.
 local M = {}
 
 local TIMEOUT_MS = 2000
+
+--- A which-key popup delay long enough that the popup is never shown; used to suppress the popup while <C-w> is pending
+M.NEVER_MS = 24 * 60 * 60 * 1000
 local ESC = vim.keycode("<Esc>")
 local ns = vim.api.nvim_create_namespace("local.window_hydra")
 local timer = nil ---@type uv.uv_timer_t?
@@ -54,7 +57,8 @@ function M.move(dir)
       arm()
     end
   end, ns)
-  require("which-key").show({ keys = "<C-w>", loop = true })
+  -- show() defaults to an immediate popup, so the popup suppression has to be passed explicitly
+  require("which-key").show({ keys = "<C-w>", loop = true, delay = M.NEVER_MS })
 end
 
 return M
