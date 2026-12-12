@@ -92,21 +92,9 @@ return {
           only_first_definition = false,
         }
       },
-      {
-        "stevearc/overseer.nvim",
-      },
     },
     keys = {
       { "<F5>",        function() require("dap").continue() end,          desc = "Continue (DAP)" },
-      {
-        "<F7>",
-        function()
-          local overseer = require("overseer")
-          overseer.open()
-          overseer.run_template()
-        end,
-        desc = "Run overseer template"
-      },
       { "<F9>",        function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
       { "<F10>",       function() require("dap").step_over() end,         desc = "Step over" },
       { "<F11>",       function() require("dap").step_into() end,         desc = "Step into" },
