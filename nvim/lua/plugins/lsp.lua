@@ -361,6 +361,9 @@ return {
             -- See the configuration section for more details
             -- Load luvit types (bundled with lua_ls) when the `vim.uv` word is found
             { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+            -- Load snacks.nvim types when the `Snacks` global is used (it's never `require`d, so lazydev can't
+            -- detect it otherwise)
+            { path = "snacks.nvim", words = { "Snacks" } },
           },
         },
       },

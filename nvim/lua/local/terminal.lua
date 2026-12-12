@@ -39,9 +39,11 @@ function M.toggle()
   -- Equivalent to Snacks.terminal.toggle(), but with access to newly-created terminals
   local created
   term, created = Snacks.terminal.get(nil, { win = M.WIN_OPTS })
-  if created then
+  if not term then
+    return
+  elseif created then
     fix_exit(term)
-  elseif term then
+  else
     term:toggle()
   end
 end
