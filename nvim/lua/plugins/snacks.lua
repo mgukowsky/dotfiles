@@ -9,6 +9,8 @@ return {
     },
     -- Replaces vim.ui.input (vim.ui.select is handled by telescope-ui-select)
     input = { enabled = true },
+    -- Replaces vim.notify
+    notifier = { enabled = true },
     zen = {
       toggles = { dim = true },
       center = true,
@@ -18,6 +20,7 @@ return {
     },
   },
   keys = {
-    { "<leader>f", function() Snacks.zen() end, desc = "Toggle Zen mode" },
+    { "<leader>f", function() Snacks.zen() end,           desc = "Toggle Zen mode" },
+    { "<M-a>",     function() Snacks.notifier.hide() end, desc = "Dismiss notifications" },
   }
 }
