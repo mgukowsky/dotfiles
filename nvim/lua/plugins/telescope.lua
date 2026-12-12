@@ -82,9 +82,6 @@ return {
     -- Nerd font glyph selector
     {
       '2kabhishek/nerdy.nvim',
-      dependencies = {
-        'stevearc/dressing.nvim',
-      },
       cmd = 'Nerdy',
     },
   }
