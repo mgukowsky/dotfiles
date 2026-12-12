@@ -59,11 +59,9 @@ local function on_attach(_, bufnr)
   local LSPMenu = "]LSPMenu" -- The leading ']' is a vim-ism for "hidden" menus like this one
 
   -- Some commands are in the vim.lsp.buf namespace, and some are in the telescope namespace
-  local LSP = 0  -- Identifier for LSP functions
-  local TEL = 1  -- Identifier for Telescope functions
-  local SAGA = 2 -- Identifiers for Lspsaga
-  local SAGAREF = 3
-  local SAGAIMP = 4
+  local LSP = 0 -- Identifier for LSP functions
+  local TEL = 1 -- Identifier for Telescope functions
+  local CMD = 2 -- Identifier for an arbitrary Ex command, given as the 3rd element of the entry
 
   local function add_menu_entry(entry)
     local namespace = entry[1]
@@ -79,12 +77,8 @@ local function on_attach(_, bufnr)
           .. "})<cr>"
     elseif namespace == TEL then
       cmdstring = ":lua require('telescope.builtin').lsp_" .. string.lower(methodname) .. "()<cr>"
-    elseif namespace == SAGA then
-      cmdstring = ":Lspsaga " .. string.lower(methodname) .. "<cr>"
-    elseif namespace == SAGAREF then
-      cmdstring = ":Lspsaga finder ref<cr>"
-    elseif namespace == SAGAIMP then
-      cmdstring = ":Lspsaga finder imp<cr>"
+    elseif namespace == CMD then
+      cmdstring = ":" .. entry[3] .. "<cr>"
     end
 
     vim.cmd.amenu({
@@ -99,27 +93,27 @@ local function on_attach(_, bufnr)
   local numSep = 1  -- Each separator must have a unique identifier
   for _, entry in pairs({
     -- General info
-    { SAGA,    "Hover_Doc" },
-    { SAGA,    "Outline" },
-    { TEL,     "Definitions" },
-    { SAGA,    "Show_Workspace_Diagnostics" },
-    { LSP,     "Declaration" },
-    { SAGAIMP, "Implementations" },
-    { TEL,     "Type_Definitions" },
-    { LSP,     "TypeHierarchy" },
-    { SAGA,    "Peek_Type_Definition" },
+    { CMD, "Hover_Doc",                  "lua vim.lsp.buf.hover({ border = 'rounded' })" },
+    { CMD, "Outline",                    "Trouble symbols toggle focus=true" },
+    { TEL, "Definitions" },
+    { CMD, "Show_Workspace_Diagnostics", "Trouble diagnostics toggle focus=true" },
+    { LSP, "Declaration" },
+    { CMD, "Implementations",            "Trouble lsp_implementations toggle focus=true" },
+    { TEL, "Type_Definitions" },
+    { LSP, "TypeHierarchy" },
+    { CMD, "Peek_Type_Definition",       "lua require('local.lsp_peek').peek('type_definition')" },
     SEP,
     -- Code structure info
-    { SAGAREF, "References" },
-    { SAGA,    "Incoming_Calls" },
-    { SAGA,    "Outgoing_Calls" },
-    { TEL,     "Document_Symbols" },
-    { TEL,     "Workspace_Symbols" },
+    { CMD, "References",                 "Trouble lsp_references toggle focus=true" },
+    { CMD, "Incoming_Calls",             "Trouble lsp_incoming_calls toggle focus=true" },
+    { CMD, "Outgoing_Calls",             "Trouble lsp_outgoing_calls toggle focus=true" },
+    { TEL, "Document_Symbols" },
+    { TEL, "Workspace_Symbols" },
     SEP,
     -- Refactoring actions
-    { SAGA, "Code_Action" },
-    { LSP,  "Rename" },
-    { LSP,  "Signature_Help" },
+    { CMD, "Code_Action",                "lua vim.lsp.buf.code_action()" },
+    { LSP, "Rename" },
+    { LSP, "Signature_Help" },
   }) do
     if entry == SEP then
       -- In order to be parsed as a separator, the identifier must be surrounded by -minuses-
@@ -132,18 +126,19 @@ local function on_attach(_, bufnr)
     end
   end
 
-  -- I like this mapping, since C-] will be set to peek definition, and this
-  -- <leader> version can be used for all other less-frequently-used options
-  vim.keymap.set("n", "<C-]>", "<cmd>Lspsaga peek_definition<cr>", { desc = "Peek definition" })
   wk.add({
     {
       buffer = bufnr,
+      -- I like this mapping, since C-] will be set to peek definition, and the <leader>] menu
+      -- can be used for all other less-frequently-used options.
+      -- N.B. buffer-local, so that C-] keeps its default tag behavior in non-LSP buffers (e.g. help files)
+      { "<C-]>",      function() require("local.lsp_peek").peek("definition") end,                   desc = "Peek definition" },
       { "K",          function() vim.lsp.buf.hover({ border = "rounded" }) end,                      desc = "Hover Info" },
       { "<leader>]",  function() vim.cmd.popup(LSPMenu) end,                                         desc = "LSP Popup menu" },
-      { "<leader>n",  function() vim.cmd("Lspsaga outline") end,                                     desc = "Toggle LSP code outline" },
+      { "<leader>n",  function() vim.cmd("Trouble symbols toggle focus=true") end,                   desc = "Toggle LSP code outline" },
 
       -- The "<leader>l" group name is defined in local/vars.lua
-      { "<leader>la", function() vim.cmd("Lspsaga code_action") end,                                 desc = "LSP code action" },
+      { "<leader>la", function() vim.lsp.buf.code_action() end,                                      desc = "LSP code action" },
       { "<leader>ld", function() require("telescope.builtin").diagnostics({ bufnr = 0 }) end,        desc = "Diagnostics" },
       { "<leader>li", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end, desc = "Toggle Inlay Hints" },
       { "<leader>ls", function() require("telescope.builtin").lsp_document_symbols() end,            desc = "Document Symbol search" },
@@ -375,60 +370,6 @@ return {
       },
       -- setup for this plugin is handled by the yamlls setup
       -- "someone-stole-my-name/yaml-companion.nvim",
-      {
-        "nvimdev/lspsaga.nvim",
-        opts = {
-          callhierarchy = {
-            keys = {
-              edit = "<CR>",
-              toggle_or_req = "<Space>",
-            },
-          },
-          code_action = {
-            extend_gitsigns = true,
-            num_shortcut = true,
-            show_server_name = true,
-          },
-          definition = {
-            width = 0.8,
-            height = 0.5,
-            keys = {
-              edit = "<CR>",
-            },
-          },
-          diagnostic = {
-            extend_relatedInformation = true,
-          },
-          finder = {
-            keys = {
-              toggle_or_open = "<CR>",
-            },
-            max_height = 0.8,
-          },
-          implement = {
-            enable = true,
-            sign = true,
-          },
-          lightbulb = {
-            debounce = 3000, -- lightbulb can be noisy and/or cause performance issues, so let's throttle it
-          },
-          outline = {
-            close_after_jump = false,
-            layout = "float",
-            keys = {
-              toggle_or_jump = "<CR>",
-            },
-            max_height = 0.8,
-            win_width = 45,
-          },
-          symbol_in_winbar = {
-            enable = true,
-          },
-          ui = {
-            border = "rounded",
-          },
-        },
-      },
       -- G_USE_BLINK and {} or {
       --   "ray-x/lsp_signature.nvim",
       --   event = "VeryLazy",

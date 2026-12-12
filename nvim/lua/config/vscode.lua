@@ -92,7 +92,7 @@ map_all({
   { "<leader><leader>", action("workbench.action.quickOpen", { args = { "?" } }), desc = "Picker search" },
 
   ---------------------------------------------------------------------------------------------------------------------
-  -- LSP (lsp.lua on_attach; lspsaga)
+  -- LSP (lsp.lua on_attach)
   ---------------------------------------------------------------------------------------------------------------------
   -- vscode-neovim maps <C-]> to go-to-definition; the TUI config uses peek
   { "<C-]>",      "editor.action.peekDefinition",           desc = "Peek definition" },
