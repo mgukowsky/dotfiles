@@ -32,7 +32,7 @@ return {
     { "grD", function() vim.cmd("Trouble diagnostics toggle filter.buf=0") end, desc = "Diagnostics (current buffer)" },
     { "gri", function() trouble_toggle("lsp_implementations") end,              desc = "Implementations" },
     { "grl", function() trouble_toggle("loclist") end,                          desc = "Location List" },
-    { "gro", function() trouble_toggle("lsp_outgoing_calls") end,               desc = "Incoming Calls" },
+    { "gro", function() trouble_toggle("lsp_outgoing_calls") end,               desc = "Outgoing Calls" },
     { "grq", function() trouble_toggle("qflist") end,                           desc = "Quickfix List" },
     { "grr", function() trouble_toggle("lsp_references") end,                   desc = "References" },
     { "grs", function() trouble_toggle("symbols") end,                          desc = "Symbols" },
