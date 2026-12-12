@@ -35,11 +35,8 @@ return {
 
       require("lualine").setup({
         extensions = {
-          "fugitive",
-          "fzf",
           "man",
           "nvim-tree",
-          -- "nvim-dap-ui",
           "quickfix",
           "trouble",
         },
