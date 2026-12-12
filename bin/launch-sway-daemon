@@ -1,8 +1,8 @@
 #!/bin/sh
+# Usage: launch-sway-daemon <unit-suffix> <description> <command> [args...]
 UNIT="mg-$1"
-shift
-DESC=$2
-shift
+DESC="$2"
+shift 2
 
-systemd-cat -t $(basename $(realpath $0)) echo "Launching daemon '$UNIT' with description '$DESC' and args '$@'"
-systemd-run --user --slice-inherit --property=BindsTo=sway-session.scope --property=After=sway-session.scope --collect --no-block --unit="$UNIT" --description="$DESC" $@
+systemd-cat -t "$(basename "$(realpath "$0")")" echo "Launching daemon '$UNIT' with description '$DESC' and args '$*'"
+systemd-run --user --slice-inherit --property=BindsTo=sway-session.scope --property=After=sway-session.scope --collect --no-block --unit="$UNIT" --description="$DESC" "$@"
