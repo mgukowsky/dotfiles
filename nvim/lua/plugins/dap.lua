@@ -176,14 +176,14 @@ return {
       { "<leader>di",  step_instruction,                              desc = "Step instruction" },
 
       { "<leader>dK",  function() require("dap-view").hover() end,    desc = "Evaluate expression under cursor" },                            -- "next"
-      -- Memory view (see local/dap_memory/); press `g?` inside the view for its keymaps
+      -- Memory view (nvim-dap-memory, spec below); press `g?` inside the view for its keymaps
       {
         "<leader>dm",
-        function() require("local.dap_memory").goto_cursor() end,
+        function() require("dap-memory").goto_cursor() end,
         mode = { "n", "x" },
         desc = "Memory view: go to variable/function under cursor"
       },
-      { "<leader>dM",  function() require("local.dap_memory").goto_prompt() end,              desc = "Memory view: go to address/expression" },
+      { "<leader>dM",  function() require("dap-memory").goto_prompt() end,                    desc = "Memory view: go to address/expression" },
       { "<leader>dn",  function() require("dap").step_over() end,                             desc = "Step Over" }, -- "next"
       { "<leader>do",  function() require("dap").step_out() end,                              desc = "Step Out" },  -- "finish"
       { "<leader>dp",  function() require("dap").pause() end,                                 desc = "Pause execution" },
@@ -210,13 +210,16 @@ return {
       {
         "mfussenegger/nvim-dap",
       },
+      -- Memory view, registered as a dap-view section below. Add `dev = true` to load it from a local checkout in
+      -- ~/Workspace/nvim-dap-memory instead (see `dev` in config/lazy.lua).
+      "mgukowsky/nvim-dap-memory",
     },
     keys = {
       -- `true` here also hides the terminal window
       { "<leader>dt", function() require("dap-view").toggle(true) end, desc = "Toggle DAP UI" },
     },
     config = function()
-      local dap_memory = require("local.dap_memory")
+      local dap_memory = require("dap-memory")
       dap_memory.setup()
       require("dap-view").setup({
         winbar = {

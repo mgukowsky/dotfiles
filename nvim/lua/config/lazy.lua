@@ -42,6 +42,8 @@ function M.setup_lazy()
     checker = { enabled = true },
     -- Don't load local `.lazy.lua` files
     local_spec = false,
+    -- Specs with `dev = true` load from a local checkout at `<path>/<repo name>` instead of being cloned
+    dev = { path = "~/Workspace" },
   })
 end
 

@@ -1,6 +1,11 @@
--- Checks the wiring in the real config (nvim/lua/plugins/dap.lua): keymaps, the dap-view section and
--- switching tabs. Run inside the full config: nvim --headless -c "luafile test_config.lua"
-local H = dofile(vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h") .. "/helpers.lua")
+-- Checks the nvim-dap-memory wiring in this config (nvim/lua/plugins/dap.lua): keymaps, the dap-view section
+-- and switching tabs. Reuses the plugin's test harness and Rust fixture. Run inside the full config:
+--     nvim --headless -c "luafile nvim/test/dap_memory_config.lua"
+local plugin = require("lazy.core.config").plugins["nvim-dap-memory"] or error("nvim-dap-memory is not in the lazy spec")
+local H = dofile(plugin.dir .. "/test/helpers.lua")
+if vim.fn.executable(H.program) ~= 1 then
+  vim.system({ "cargo", "build", "-q" }, { cwd = H.fixture }):wait()
+end
 local leader = vim.g.mapleader or "\\"
 
 vim.cmd.edit(H.src)
@@ -22,7 +27,7 @@ H.test("dap-view section", function()
   H.check(vim.tbl_contains(winbar.sections, "memory"), "memory section listed")
 end)
 
-H.mem = require("local.dap_memory")
+H.mem = require("dap-memory")
 H.adapter = "codelldb" -- defined by dap.lua
 H.stub_ui()
 H.start("speak(anim);")
